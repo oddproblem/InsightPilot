@@ -20,6 +20,25 @@ A production-grade, multi-tenant agentic intelligence platform engineered for ri
 
 ---
 
+## What I built vs. the starter template
+
+InsightPilot is a fork of [IgnazioDS/langgraph-fastapi-starter](https://github.com/IgnazioDS/langgraph-fastapi-starter) (MIT). The starter provided the FastAPI + LangGraph skeleton, PostgreSQL/pgvector connection, API-key auth, Docker, Alembic and 27 tests. Everything below was added on top of the starter's last commit (`32e3316`), in 8 commits: 82 files changed, about 7,700 lines added. See [ATTRIBUTIONS.md](./ATTRIBUTIONS.md).
+
+| Area | Added in this fork | Where |
+|---|---|---|
+| Agent routing | Multi-stage query router and domain prompts; rewritten graph nodes and state | `app/graph/routing.py`, `prompts.py`, `nodes.py`, `state.py` |
+| Document RAG | Paragraph- and sentence-aware chunking, OpenAI-compatible embeddings, pgvector retriever, citation verification, PDF / DOCX / TXT / MD ingestion and a documents API | `app/rag/`, `app/services/document_service.py`, `app/routers/documents.py`, migration `002` |
+| Tools | AST-sandboxed calculator, filtered document search and document-metadata tools | `app/graph/tools.py` |
+| Security | Input, output, tool and document guards against prompt injection; tenant isolation for conversation history with a safe backfill migration | `app/security/`, migration `003`, `tests/security/` |
+| Evaluation | Routing, retrieval and faithfulness metrics with a runnable harness | `app/evaluation/`, `evals/` |
+| Tests | 94 new test functions (27 to 121), including 8 cross-tenant isolation tests | `tests/` |
+| Web UI | Dashboard wired to the live API | `frontend/` |
+| Deployment | Render config, dynamic `PORT` / `WEB_CONCURRENCY`, `DATABASE_URL` override, live pgvector round-trip and ingestion checks | `render.yaml`, `scripts/` |
+
+The evaluation set in `evals/dataset.jsonl` has 6 questions, so its scores show the harness works; they are not a benchmark.
+
+---
+
 ## Executive Overview
 
 Conventional retrieval-augmented generation (RAG) applications often fail in enterprise financial contexts. Naive vector retrieval splits structured tables mid-row, arbitrary token windows tear numeric footnotes from their header context, and language models hallucinate compound growth metrics when computing percentage changes across reporting cycles.
