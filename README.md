@@ -18,6 +18,10 @@ A production-grade, multi-tenant agentic intelligence platform engineered for ri
 
 </div>
 
+<p align="center"><img src="docs/images/pipeline-animation.gif" alt="Animated walkthrough of the pipeline" width="900"></p>
+
+*How a filing is guarded, chunked and embedded, how the agent graph routes a query, and how tenants stay isolated. Interactive version with a timeline: [`docs/pipeline-animation.html`](docs/pipeline-animation.html) (download and open it).*
+
 ---
 
 ## What I built vs. the starter template
