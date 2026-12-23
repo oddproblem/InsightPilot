@@ -106,21 +106,22 @@ async def list_api_keys(
 async def get_or_create_dev_key() -> dict[str, str]:
     """Development helper: creates an active key for local browser UI testing.
 
-    Disabled in production.
+    Off unless ENABLE_DEV_KEY=true, and always off in production. The key has the
+    "user" role, so it cannot create or revoke keys.
     """
     from app.config import config
 
-    if config.is_production:
+    if config.is_production or not config.enable_dev_key:
         raise HTTPException(
             status_code=404,
             detail=ErrorResponse(
                 code="NOT_FOUND",
-                message="Endpoint not available in production.",
+                message="Endpoint not available.",
             ).model_dump(),
         )
     plaintext, _response = api_key_service.create_key(
         name="frontend-dev-session",
-        role="admin",
+        role="user",
         tenant_id="default",
     )
     return {"api_key": plaintext, "tenant_id": "default"}

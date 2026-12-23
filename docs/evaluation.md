@@ -1,44 +1,27 @@
-# InsightPilot Evaluation Harness
+# Evaluation
 
-To ensure reliability for financial reasoning and document synthesis, InsightPilot includes an offline evaluation framework to benchmark routing, retrieval, and generation quality.
+Two scripts, each reporting only what it measures.
 
-## Evaluation Pipeline
+| Script | Measures | Needs |
+|---|---|---|
+| `evals/run_evaluation.py` | Accuracy of the **fallback** regex router on 42 queries | nothing |
+| `evals/run_retrieval_eval.py` | MRR, Hit@K, Recall@K, Precision@K on 36 questions | PostgreSQL + pgvector, embedding API key |
 
-```
-Benchmark Dataset (`evals/dataset.jsonl`)
-         │
-         ▼
-  `evals/run_evaluation.py`
-         │
-    ┌────┴──────────────────────────┐
-    ▼                               ▼
-Routing Accuracy          Retrieval & Groundedness
-(Document vs. Web         (Recall@K, Precision@K,
- vs. Calculator)           Faithfulness Score)
-    │                               │
-    └────┬──────────────────────────┘
-         ▼
-Scorecard Output (`evals/results/latest_run.json`)
-```
+The agent normally asks an LLM to choose a route; that path is not evaluated here.
 
-## Key Metrics
+## Data
 
-1. **Routing Accuracy**:
-   - Measures whether the Query Analyzer correctly picks `document_search`, `web_search`, `calculator`, or `direct`.
-   - Target: >95%.
+- `evals/data/`: hand-prepared excerpts of the Apple, Microsoft and NVIDIA 10-K filings (23 chunks at 750 characters, 100 overlap).
+- `evals/dataset.jsonl`: 36 questions with answers and gold chunks as `<file>#<chunk index>`.
+- `evals/routing_dataset.jsonl`: 6 queries covering the other routes.
 
-2. **Recall@K & Precision@K**:
-   - Evaluates whether the gold relevant chunks appear in the top-K retrieved vector passages from pgvector.
+## Results
 
-3. **Faithfulness Score**:
-   - Measures the lexical and factual alignment between the generated response and the retrieved source text.
+- `evals/results/retrieval_recorded.json`: the recorded run quoted in the README.
+- `evals/results/routing.json`: the router check.
 
-4. **Refusal on Insufficient Evidence**:
-   - Tests whether the model reliably outputs `"The uploaded documents do not contain sufficient information..."` when data is absent, preventing hallucinations.
+## Limits
 
-## Running the Evaluation
-
-```bash
-python evals/run_evaluation.py
-```
-Results are saved to `evals/results/latest_run.json`.
+- The corpus is tiny, so scores are optimistic compared with full filings.
+- Questions and gold labels were written by the author, not independently.
+- Answer faithfulness and refusal behaviour are **not** measured.

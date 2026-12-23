@@ -54,7 +54,7 @@ Unlike conventional RAG chatbots that mechanically retrieve documents for every 
 ## Architectural Components
 
 ### 1. Security Guardrails (`app/security/`)
-- **Input Guard (`input_guard.py`)**: Sanitizes incoming user queries, blocking prompt injection and system jailbreak attempts.
+- **Input Guard (`input_guard.py`)**: Flags a short list of common prompt-injection phrases.
 - **Document Guard (`document_guard.py`)**: Checks uploaded files for indirect prompt injection, embedded instructions, and accidental secret exposures.
 - **Tool Guard (`tool_guard.py`)**: Validates parameters and sanitizes math expressions before tool execution.
 - **Output Guard (`output_guard.py`)**: Redacts PII (SSNs, credit cards) and sensitive API keys.
@@ -63,10 +63,10 @@ Unlike conventional RAG chatbots that mechanically retrieve documents for every 
 - Distinguishes between document-grounded financial queries, calculations (CAGR, margin variance), live web searches, and direct responses.
 
 ### 3. Business-Document RAG Engine (`app/rag/`)
-- **Chunking (`chunking.py`)**: Layout-aware chunking preserving tables, financial notes, and section headings.
+- **Chunking (`chunking.py`)**: Paragraph-aware chunking; a table stays whole when it fits in one chunk.
 - **Embeddings (`embeddings.py`)**: Dense vector representation using `text-embedding-3-small`.
-- **Retriever (`retriever.py`)**: HNSW-indexed cosine distance search in PostgreSQL via `pgvector` with strict tenant isolation.
-- **Citation Validator (`citations.py`)**: Line-by-line verification ensuring answers reference verified source snippets.
+- **Retriever (`retriever.py`)**: Cosine distance search (ivfflat index) in PostgreSQL via `pgvector` with strict tenant isolation.
+- **Citation Validator (`citations.py`)**: Marks which retrieved sources the answer names; it does not verify claims.
 
 ### 4. Persistence & API Layer (`app/db/`, `app/routers/`, `app/services/`)
 - Threaded connection pooling in PostgreSQL.

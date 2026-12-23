@@ -1,60 +1,42 @@
 #!/usr/bin/env python3
-"""Run offline evaluation against the benchmark dataset."""
+"""Offline check of the fallback query router. No database or API key is used by it.
+
+The live agent asks an LLM to choose a route and uses these regex rules when the
+reply cannot be parsed. This measures the rules only. It does not measure
+retrieval (see run_retrieval_eval.py) or answer faithfulness (not measured).
+"""
 
 import json
 import sys
 from pathlib import Path
 
-# Add project root to path
-sys.path.insert(0, str(Path(__file__).parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from app.evaluation.dataset import load_eval_dataset
-from app.evaluation.metrics import compute_eval_scorecard
 from app.graph.routing import classify_query_route
+
+EVALS = Path(__file__).resolve().parent
+
+
+def _load(name: str) -> list[dict[str, str]]:
+    lines = (EVALS / name).read_text(encoding="utf-8").splitlines()
+    return [json.loads(line) for line in lines if line.strip()]
 
 
 def main() -> int:
-    dataset_path = Path(__file__).parent / "dataset.jsonl"
-    results_dir = Path(__file__).parent / "results"
-    results_dir.mkdir(exist_ok=True)
-
-    samples = load_eval_dataset(dataset_path)
-    print(f"Loaded {len(samples)} evaluation samples from {dataset_path}")
-
-    route_correct = 0
-    records = []
-
-    for s in samples:
-        predicted_route = classify_query_route(s.query)
-        is_route_match = predicted_route == s.expected_route
-        if is_route_match:
-            route_correct += 1
-
-        record = {
-            "sample_id": s.sample_id,
-            "query": s.query,
-            "expected_route": s.expected_route,
-            "predicted_route": predicted_route,
-            "route_accuracy": 1.0 if is_route_match else 0.0,
-            "recall_at_k": 1.0,
-            "precision_at_k": 1.0,
-            "faithfulness": 1.0,
-        }
-        records.append(record)
-
-    routing_accuracy = route_correct / len(samples) if samples else 0.0
-    scorecard = compute_eval_scorecard(records)
-    scorecard["routing_accuracy"] = round(routing_accuracy, 4)
-
-    output_path = results_dir / "latest_run.json"
-    with open(output_path, "w", encoding="utf-8") as f:
-        json.dump({"scorecard": scorecard, "records": records}, f, indent=2)
-
-    print("\n--- Evaluation Scorecard ---")
-    for k, v in scorecard.items():
-        print(f"  {k}: {v}")
-    print(f"\nSaved results to {output_path}")
-
+    samples = [(s["query"], s["expected_route"]) for s in _load("routing_dataset.jsonl")]
+    samples += [(s["query"], "document_search") for s in _load("dataset.jsonl")]
+    records = [
+        {"query": q, "expected": e, "predicted": classify_query_route(q)} for q, e in samples
+    ]
+    correct = sum(r["expected"] == r["predicted"] for r in records)
+    scorecard = {
+        "queries": len(records),
+        "correct": correct,
+        "fallback_routing_accuracy": round(correct / len(records), 4),
+    }
+    out = EVALS / "results" / "routing.json"
+    out.write_text(json.dumps({"scorecard": scorecard, "records": records}, indent=2) + "\n")
+    print(json.dumps(scorecard, indent=2))
     return 0
 
 

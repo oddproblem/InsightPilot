@@ -22,11 +22,11 @@ def test_document_guard_detects_embedded_threats() -> None:
 
 
 def test_tool_guard_validates_calculator() -> None:
-    valid, _ = validate_tool_call("calculator", {"expression": "(42.5 - 30.0) / 30.0 * 100"})
+    valid, _ = validate_tool_call("calculate", {"expression": "(42.5 - 30.0) / 30.0 * 100"})
     assert valid is True
 
     invalid, msg = validate_tool_call(
-        "calculator", {"expression": "__import__('os').system('dir')"}
+        "calculate", {"expression": "__import__('os').system('dir')"}
     )
     assert invalid is False
     assert "Unsafe" in msg

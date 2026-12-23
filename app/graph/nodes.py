@@ -28,13 +28,13 @@ from app.graph.tools import (
     TOOLS,
     _tenant_ctx,
     calculate,
-    document_search,
     web_search,
 )
 from app.rag.citations import verify_citation_grounding
-from app.rag.retriever import retrieve_relevant_chunks
+from app.rag.retriever import RetrievalError, retrieve_relevant_chunks
 from app.security.input_guard import check_input_safety
 from app.security.output_guard import sanitize_output
+from app.security.tool_guard import validate_tool_call
 
 logger = logging.getLogger(__name__)
 
@@ -163,17 +163,21 @@ def tool_dispatch(state: AgentState) -> dict[str, Any]:
     tool_results: list[ToolResult] = list(state.get("tool_results", []))
 
     if route == "document_search":
-        raw = document_search.invoke({"query": query})
+        try:
+            chunks = retrieve_relevant_chunks(query=query, tenant_id=tenant_id, top_k=5)
+        except RetrievalError as exc:
+            chunks = []
+            output, status = str(exc), "error"
+        else:
+            output, status = f"{len(chunks)} matching passages retrieved.", "ok"
         tool_results.append(
             ToolResult(
                 tool_name="document_search",
                 tool_input={"query": query, "tenant_id": tenant_id},
-                output=raw,
-                status="ok" if "failed" not in raw.lower() else "error",
+                output=output,
+                status=status,
             )
         )
-        # Parse structured chunks from retriever for evidence layer
-        chunks = retrieve_relevant_chunks(query=query, tenant_id=tenant_id, top_k=5)
         for c in chunks:
             retrieved_documents.append(
                 RetrievedChunk(
@@ -201,8 +205,12 @@ def tool_dispatch(state: AgentState) -> dict[str, Any]:
     elif route == "calculator":
         # Extract math expression from the query (use LLM to isolate it)
         expression = _extract_expression(query)
-        raw = calculate.invoke({"expression": expression})
-        status = "ok" if "error" not in raw.lower() and "unsafe" not in raw.lower() else "error"
+        allowed, reason = validate_tool_call("calculate", {"expression": expression})
+        if allowed:
+            raw = calculate.invoke({"expression": expression})
+            status = "ok" if raw.startswith("Result:") else "error"
+        else:
+            raw, status = f"Calculation refused: {reason}", "error"
         tool_results.append(
             ToolResult(
                 tool_name="calculate",
@@ -306,6 +314,22 @@ def answer_generator(state: AgentState) -> dict[str, Any]:
             "answer": refusal,
             "evidence": [],
             "insufficient_evidence": False,
+        }
+
+    # Never answer a document question from memory when the search itself failed
+    if any(
+        tr.get("tool_name") == "document_search" and tr.get("status") == "error"
+        for tr in tool_results
+    ):
+        failure = (
+            "I could not search your documents just now, so I have not answered. "
+            "Please try again."
+        )
+        return {
+            "messages": [AIMessage(content=failure)],
+            "answer": failure,
+            "evidence": [],
+            "insufficient_evidence": True,
         }
 
     # Assemble messages for the LLM

@@ -1,0 +1,219 @@
+{
+  "scorecard": {
+    "queries": 42,
+    "correct": 22,
+    "fallback_routing_accuracy": 0.5238
+  },
+  "records": [
+    {
+      "query": "What was revenue in FY2025?",
+      "expected": "document_search",
+      "predicted": "document_search"
+    },
+    {
+      "query": "Why did operating margin decline?",
+      "expected": "document_search",
+      "predicted": "document_search"
+    },
+    {
+      "query": "Compare revenue growth between 2024 and 2025.",
+      "expected": "document_search",
+      "predicted": "document_search"
+    },
+    {
+      "query": "Calculate the CAGR from 2022 to 2025 given initial revenue of $30B and final revenue of $42.5B.",
+      "expected": "calculator",
+      "predicted": "calculator"
+    },
+    {
+      "query": "Find evidence supporting the statement that international expansion accelerated.",
+      "expected": "document_search",
+      "predicted": "document_search"
+    },
+    {
+      "query": "Is there enough information in the uploaded documents to answer what the CEO bonus was in 2025?",
+      "expected": "document_search",
+      "predicted": "document_search"
+    },
+    {
+      "query": "What was Apple's total iPhone revenue in fiscal year 2024?",
+      "expected": "document_search",
+      "predicted": "document_search"
+    },
+    {
+      "query": "How much revenue did Apple generate from Services in FY2024?",
+      "expected": "document_search",
+      "predicted": "document_search"
+    },
+    {
+      "query": "What was Apple's net sales in Greater China during fiscal 2024?",
+      "expected": "document_search",
+      "predicted": "direct"
+    },
+    {
+      "query": "What was the year-over-year revenue growth rate for Apple in the Rest of Asia Pacific segment in FY2024?",
+      "expected": "document_search",
+      "predicted": "calculator"
+    },
+    {
+      "query": "What was Apple's total research and development expense in fiscal 2024?",
+      "expected": "document_search",
+      "predicted": "direct"
+    },
+    {
+      "query": "What was Apple's consolidated operating margin percentage in fiscal 2024?",
+      "expected": "document_search",
+      "predicted": "document_search"
+    },
+    {
+      "query": "What was Apple's diluted earnings per share for fiscal 2024?",
+      "expected": "document_search",
+      "predicted": "direct"
+    },
+    {
+      "query": "What was Apple's total cash, cash equivalents, and marketable securities balance as of September 28, 2024?",
+      "expected": "document_search",
+      "predicted": "direct"
+    },
+    {
+      "query": "How much total term debt and commercial paper did Apple have outstanding at the end of FY2024?",
+      "expected": "document_search",
+      "predicted": "document_search"
+    },
+    {
+      "query": "How much did Apple spend on share repurchases and dividends during fiscal 2024?",
+      "expected": "document_search",
+      "predicted": "direct"
+    },
+    {
+      "query": "What was Apple's gross margin percentage in fiscal 2024 compared to 2023?",
+      "expected": "document_search",
+      "predicted": "direct"
+    },
+    {
+      "query": "What reasons did Apple cite for the increase in research and development expenses in fiscal 2024?",
+      "expected": "document_search",
+      "predicted": "direct"
+    },
+    {
+      "query": "What was Microsoft's total revenue for fiscal year 2024?",
+      "expected": "document_search",
+      "predicted": "document_search"
+    },
+    {
+      "query": "What was Microsoft's operating income and operating margin in fiscal 2024?",
+      "expected": "document_search",
+      "predicted": "document_search"
+    },
+    {
+      "query": "How much revenue did Microsoft's Intelligent Cloud segment generate in FY2024?",
+      "expected": "document_search",
+      "predicted": "document_search"
+    },
+    {
+      "query": "What was the revenue of Microsoft's Productivity and Business Processes segment in fiscal 2024?",
+      "expected": "document_search",
+      "predicted": "document_search"
+    },
+    {
+      "query": "What was the growth rate of Microsoft Azure and cloud services in FY2024 and how much did AI contribute?",
+      "expected": "document_search",
+      "predicted": "calculator"
+    },
+    {
+      "query": "What was the annual run-rate of Microsoft Cloud in fiscal 2024?",
+      "expected": "document_search",
+      "predicted": "direct"
+    },
+    {
+      "query": "How much revenue did LinkedIn contribute to Microsoft in fiscal 2024?",
+      "expected": "document_search",
+      "predicted": "document_search"
+    },
+    {
+      "query": "What was Microsoft's capital expenditures in fiscal 2024 including finance leases?",
+      "expected": "document_search",
+      "predicted": "direct"
+    },
+    {
+      "query": "What was Microsoft's total cash, cash equivalents, and short-term investments as of June 30, 2024?",
+      "expected": "document_search",
+      "predicted": "direct"
+    },
+    {
+      "query": "What was Microsoft's free cash flow in fiscal 2024?",
+      "expected": "document_search",
+      "predicted": "direct"
+    },
+    {
+      "query": "How much did Microsoft spend on Research and Development in fiscal 2024?",
+      "expected": "document_search",
+      "predicted": "direct"
+    },
+    {
+      "query": "How did the acquisition of Activision Blizzard impact Microsoft's gaming revenue in FY2024?",
+      "expected": "document_search",
+      "predicted": "document_search"
+    },
+    {
+      "query": "What was NVIDIA's total revenue for fiscal year 2025?",
+      "expected": "document_search",
+      "predicted": "document_search"
+    },
+    {
+      "query": "How much revenue did NVIDIA's Data Center market platform generate in fiscal 2025?",
+      "expected": "document_search",
+      "predicted": "document_search"
+    },
+    {
+      "query": "What was NVIDIA's GAAP gross margin percentage for fiscal 2025?",
+      "expected": "document_search",
+      "predicted": "direct"
+    },
+    {
+      "query": "What was NVIDIA's operating income and operating margin for fiscal 2025?",
+      "expected": "document_search",
+      "predicted": "document_search"
+    },
+    {
+      "query": "What was NVIDIA's diluted earnings per share in fiscal 2025?",
+      "expected": "document_search",
+      "predicted": "direct"
+    },
+    {
+      "query": "How much revenue did NVIDIA's Gaming platform generate in fiscal 2025?",
+      "expected": "document_search",
+      "predicted": "document_search"
+    },
+    {
+      "query": "How much networking revenue did NVIDIA generate within Data Center in fiscal 2025?",
+      "expected": "document_search",
+      "predicted": "document_search"
+    },
+    {
+      "query": "What percentage of NVIDIA's total fiscal 2025 revenue came from Customer A and Customer B?",
+      "expected": "document_search",
+      "predicted": "document_search"
+    },
+    {
+      "query": "What was NVIDIA's cash, cash equivalents, and marketable securities total as of January 26, 2025?",
+      "expected": "document_search",
+      "predicted": "direct"
+    },
+    {
+      "query": "What was NVIDIA's free cash flow in fiscal 2025?",
+      "expected": "document_search",
+      "predicted": "direct"
+    },
+    {
+      "query": "How much capital did NVIDIA return to shareholders in fiscal 2025 through share repurchases and dividends?",
+      "expected": "document_search",
+      "predicted": "direct"
+    },
+    {
+      "query": "What drove the 92% growth in NVIDIA's Automotive platform in fiscal 2025?",
+      "expected": "document_search",
+      "predicted": "direct"
+    }
+  ]
+}

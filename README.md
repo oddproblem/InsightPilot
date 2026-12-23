@@ -6,7 +6,7 @@
 
 ### Autonomous Business & Financial Document Intelligence System
 
-A production-grade, multi-tenant agentic intelligence platform engineered for rigorous analysis of corporate disclosures (SEC Forms 10-K, 10-Q, 8-K, quarterly earnings calls, and financial statements). Combines multi-stage query routing, layout-aware RAG with PostgreSQL pgvector, an AST-sandboxed mathematical calculation engine, line-by-line citation verification, and defense-in-depth prompt injection guardrails.
+A multi-tenant agentic intelligence platform engineered for rigorous analysis of corporate disclosures (SEC Forms 10-K, 10-Q, 8-K, quarterly earnings calls, and financial statements). Combines multi-stage query routing, paragraph-aware RAG with PostgreSQL pgvector, an AST-sandboxed mathematical calculation engine, source attribution, and basic pattern-based guardrails.
 
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.111%2B-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
@@ -14,7 +14,7 @@ A production-grade, multi-tenant agentic intelligence platform engineered for ri
 [![pgvector](https://img.shields.io/badge/PostgreSQL-pgvector_0.8.2-336791?logo=postgresql&logoColor=white)](https://github.com/pgvector/pgvector)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
-[Architecture](./docs/architecture.md) | [Evaluation Harness](./docs/evaluation.md) | [Threat Model](./docs/threat-model.md) | [Experiments](./docs/experiments.md) | [Attributions](./ATTRIBUTIONS.md)
+[Architecture](./docs/architecture.md) | [Evaluation Harness](./docs/evaluation.md) | [Threat Model](./docs/threat-model.md) | [Attributions](./ATTRIBUTIONS.md)
 
 </div>
 
@@ -31,15 +31,27 @@ InsightPilot is a fork of [IgnazioDS/langgraph-fastapi-starter](https://github.c
 | Area | Added in this fork | Where |
 |---|---|---|
 | Agent routing | Multi-stage query router and domain prompts; rewritten graph nodes and state | `app/graph/routing.py`, `prompts.py`, `nodes.py`, `state.py` |
-| Document RAG | Paragraph- and sentence-aware chunking, OpenAI-compatible embeddings, pgvector retriever, citation verification, PDF / DOCX / TXT / MD ingestion and a documents API | `app/rag/`, `app/services/document_service.py`, `app/routers/documents.py`, migration `002` |
+| Document RAG | Paragraph- and sentence-aware chunking, OpenAI-compatible embeddings, pgvector retriever, source attribution, PDF / DOCX / TXT / MD ingestion and a documents API | `app/rag/`, `app/services/document_service.py`, `app/routers/documents.py`, migration `002` |
 | Tools | AST-sandboxed calculator, filtered document search and document-metadata tools | `app/graph/tools.py` |
 | Security | Input, output, tool and document guards against prompt injection; tenant isolation for conversation history with a safe backfill migration | `app/security/`, migration `003`, `tests/security/` |
-| Evaluation | Routing, retrieval and faithfulness metrics with a runnable harness | `app/evaluation/`, `evals/` |
+| Evaluation | Fallback-router check and a retrieval benchmark on 36 questions | `evals/`, `app/evaluation/` |
 | Tests | 94 new test functions (27 to 121), including 8 cross-tenant isolation tests | `tests/` |
 | Web UI | Dashboard wired to the live API | `frontend/` |
 | Deployment | Render config, dynamic `PORT` / `WEB_CONCURRENCY`, `DATABASE_URL` override, live pgvector round-trip and ingestion checks | `render.yaml`, `scripts/` |
 
-The evaluation set in `evals/dataset.jsonl` has 6 questions, so its scores show the harness works; they are not a benchmark.
+## Evaluation
+
+**Retrieval** (36 questions over excerpts of the Apple, Microsoft and NVIDIA 10-K filings, 23 chunks, live pgvector):
+
+| MRR | Hit@1 | Hit@3 | Hit@5 | Recall@5 | Precision@5 |
+|---|---|---|---|---|---|
+| 0.63 | 44% | 78% | 86% | 83% | 20% |
+
+Read these with care. The corpus is very small (Hit@10 is 100% because 10 chunks is close to half of one tenant's corpus), and the excerpts and labels were prepared by hand by the author, so this is a sanity benchmark, not a measure of performance on full filings. Raw ranks are in [`evals/results/retrieval_recorded.json`](evals/results/retrieval_recorded.json). Re-run it with `python evals/run_retrieval_eval.py` (needs PostgreSQL and an embedding key).
+
+**Fallback router:** the regex rules used when the LLM's routing reply cannot be parsed picked the expected route for only **22 of 42** queries (`python evals/run_evaluation.py`). Improving this is open work.
+
+**Answer faithfulness is not measured yet.**
 
 ---
 
@@ -49,9 +61,9 @@ Conventional retrieval-augmented generation (RAG) applications often fail in ent
 
 InsightPilot addresses these systemic limitations with a structured agentic architecture:
 - **Financial Intent Analysis**: Before any vector search is executed, an analyzer evaluates query intent and dispatches execution to dedicated domain nodes: document vector retrieval, an abstract syntax tree (AST) sandboxed calculator, live web search, or direct conversational synthesis.
-- **Layout-Aware Ingestion**: Document processing preserves Markdown table structures, financial section hierarchies, and multi-column balances.
+- **Paragraph-Aware Ingestion**: Documents are split on paragraph boundaries, so a Markdown table stays whole when it fits in one chunk.
 - **Strict Multi-Tenant Isolation**: Every vector chunk, conversational session, and message is explicitly bound to a tenant identifier at the database layer with composite indexing on `(tenant_id, session_id)`.
-- **Verifiable Citation Grounding**: Generated answers are systematically scanned to ensure factual assertions are linked to specific source passages and page numbers.
+- **Source Attribution**: Each answer returns the retrieved passages with their source and page, and marks which sources the answer names. It does not verify individual claims or numbers.
 - **Defense-in-Depth Guardrails**: Inbound user queries, uploaded document payloads, and outbound model generations are filtered through dedicated security guards to neutralize direct and indirect prompt injections.
 
 ---
@@ -66,8 +78,8 @@ InsightPilot includes a responsive web interface designed for document explorati
 
 The dashboard provides three unified workspaces:
 1. **Document Corpus Explorer (Left Panel)**: Supports multipart file uploads (PDF, TXT, DOCX, Markdown) with real-time indexing status, token accounting, and per-tenant corpus segregation.
-2. **Conversational Agent Canvas (Center Panel)**: Displays multi-turn session dialogs, real-time server-sent event (SSE) streams, query routing badges, and active guardrail status indicators.
-3. **Citation Inspector (Right Panel)**: Clicking any numerical assertion or footnote badge in the agent response reveals the exact source passage, similarity score, and document metadata extracted from PostgreSQL.
+2. **Conversational Agent Canvas (Center Panel)**: Displays multi-turn session dialogs, query routing badges, and active guardrail status indicators.
+3. **Citation Inspector (Right Panel)**: Shows the retrieved source passages, similarity scores and document metadata behind a response.
 
 ### Interactive OpenAPI Documentation
 
@@ -83,7 +95,7 @@ Complete OpenAPI 3.1 specifications and Swagger UI are accessible at `/docs` dur
 
 ```mermaid
 flowchart TD
-    Client["Client / Web UI"] -->|HTTP / SSE| ReverseProxy["Reverse Proxy / TLS Termination"]
+    Client["Client / Web UI"] -->|HTTP| ReverseProxy["Reverse Proxy / TLS Termination"]
     ReverseProxy -->|Port 8000| FastAPI["FastAPI Application"]
     
     subgraph MiddlewareLayer["Middleware Pipeline"]
@@ -92,7 +104,7 @@ flowchart TD
     end
     
     subgraph RoutingLayer["API Routers"]
-        AuthMid --> AgentRouter["/v1/agents (Chat, Streaming, Sessions)"]
+        AuthMid --> AgentRouter["/v1/agent (Run, Sessions)"]
         AuthMid --> DocRouter["/v1/documents (Upload, Ingest, List, Delete)"]
         AuthMid --> KeyRouter["/v1/keys (Create, Revoke, List)"]
         AuthMid --> HealthRouter["/health, /health/detailed"]
@@ -233,19 +245,15 @@ Financial calculations (such as Compound Annual Growth Rate [CAGR], operating ma
 InsightPilot implements an abstract syntax tree evaluator (`app/graph/tools.py`):
 - Parses formulas into a Python AST and only allows safe mathematical operators (`Add`, `Sub`, `Mult`, `Div`, `Pow`).
 - Disallows all standard built-ins (`eval`, `exec`, `open`, `__import__`) to prevent arbitrary code execution vulnerabilities.
-- Handles standard financial shorthand (such as `B` for billions and `M` for millions).
 
-### 4. Verification & Citation Footnotes
-Every factual claim generated from retrieved context includes structured citation anchors (`app/rag/citations.py`):
-- References are formatted as clickable numeric footnotes (e.g., `[1]`, `[2]`).
-- Each footnote links to the corresponding chunk UUID, source document name, and similarity score.
-- The UI Citation Inspector displays the raw, unedited context chunk alongside the agent's synthesis.
+### 4. Source Attribution
+`app/rag/citations.py` returns each retrieved passage with its source and page, and flags the ones whose file or document name appears in the answer. It does not check that a claim or number is supported by the passage.
 
 ### 5. Multi-Layer Guardrails
 Security defenses are implemented as modular filters (`app/security/`):
-- **Input Guard**: Scans incoming messages for prompt injection patterns, system prompt override attempts, and delimiters.
-- **Document Guard**: Scans uploaded files for hidden instructions, zero-width characters, and indirect jailbreak attempts before vectorization.
-- **Output Guard**: Verifies outgoing generation text, scrubbing potential credential leaks or internal prompt exposures.
+- **Input Guard**: Matches a short list of common prompt-injection phrases. It is a basic filter.
+- **Document Guard**: Rejects uploads that match a short list of injection and secret patterns. It is a basic filter and will not catch paraphrased attacks.
+- **Output Guard**: Redacts patterns that look like SSNs, card numbers and API keys.
 
 ---
 
@@ -263,7 +271,6 @@ Authorization: Bearer <api-key>
 | `GET` | `/health` | Service liveness probe | No |
 | `GET` | `/health/detailed` | Database connection & graph readiness probe | Yes (Admin) |
 | `POST` | `/v1/agent/run` | Synchronous agent execution | Yes |
-| `POST` | `/v1/agents/chat/stream` | Server-Sent Events (SSE) streaming chat | Yes |
 | `GET` | `/v1/agent/sessions/{session_id}` | Retrieve complete conversation history | Yes |
 | `POST` | `/v1/documents/ingest` | Upload and vectorize document (PDF, TXT, DOCX, MD) | Yes |
 | `GET` | `/v1/documents` | List all indexed documents for caller tenant | Yes |
@@ -271,7 +278,7 @@ Authorization: Bearer <api-key>
 | `DELETE` | `/v1/documents/{document_id}` | Delete document and remove all vector embeddings | Yes |
 | `POST` | `/v1/keys` | Generate new API key with specific role | Yes (Admin) |
 | `DELETE` | `/v1/keys/{key_id}` | Revoke an existing API key | Yes (Admin) |
-| `GET` | `/v1/auth/dev-key` | Retrieve local development credentials | No (Dev only) |
+| `GET` | `/v1/auth/dev-key` | Key for the local web UI. Returns 404 unless `ENABLE_DEV_KEY=true`, and always in production | No |
 
 ---
 
@@ -363,6 +370,8 @@ Create a `.env` configuration file from the template:
 cp .env.example .env
 ```
 
+To use the web dashboard on your own machine, set `ENABLE_DEV_KEY=true` in `.env` so it can fetch an API key. Never enable it on a server others can reach.
+
 Configure your credentials in `.env`:
 ```ini
 # Database (PostgreSQL with pgvector)
@@ -425,7 +434,7 @@ Access the dashboard at `http://localhost:8000` or the interactive API docs at `
 InsightPilot maintains an automated test suite verifying routing logic, vector retrieval, security boundaries, and tenant isolation:
 
 ```bash
-# Run complete test suite (124 tests)
+# Run complete test suite (129 tests)
 pytest -q
 
 # Run with verbose diagnostic output
@@ -490,13 +499,13 @@ InsightPilot/
 │   │   ├── requests.py           # Pydantic request payloads
 │   │   └── responses.py          # Unified response schemas and error envelopes
 │   ├── rag/
-│   │   ├── chunking.py           # Layout-aware markdown table chunker
-│   │   ├── citations.py          # Footnote attribution engine
+│   │   ├── chunking.py           # Paragraph-aware chunker
+│   │   ├── citations.py          # Source attribution
 │   │   ├── embeddings.py         # Dense vector embedding generator
 │   │   ├── ingestion.py          # PDF/DOCX/TXT file parser
 │   │   └── retriever.py          # Isolated pgvector cosine similarity search
 │   ├── routers/
-│   │   ├── agents.py             # Chat, streaming, and session endpoints
+│   │   ├── agents.py             # Agent run and session endpoints
 │   │   ├── api_keys.py           # API credential administration
 │   │   ├── documents.py          # Corpus management and ingestion endpoints
 │   │   └── health.py             # Liveness and readiness endpoints
@@ -511,14 +520,13 @@ InsightPilot/
 │       └── document_service.py   # Document lifecycle management
 ├── docs/
 │   ├── architecture.md           # Deep-dive architectural specification
-│   ├── evaluation.md             # Benchmark evaluation methodology
-│   ├── experiments.md            # RAG experimentation logs
+│   ├── evaluation.md             # Evaluation methodology
 │   ├── threat-model.md           # Security analysis and threat mitigation
 │   └── assets/                   # Architecture diagrams and UI screenshots
 ├── frontend/
 │   ├── index.html                # Responsive dashboard structure
 │   ├── style.css                 # Dark-mode styling tokens
-│   ├── app.js                    # Client state management and SSE streaming
+│   ├── app.js                    # Client state management
 │   └── assets/                   # UI branding and visual assets
 ├── migrations/
 │   ├── versions/                 # Alembic versioned schema migrations

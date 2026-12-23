@@ -18,6 +18,7 @@ from app.graph.nodes import (
     tool_dispatch,
 )
 from app.graph.state import AgentState, RetrievedChunk, ToolResult
+from app.rag.retriever import RetrievalError
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -175,11 +176,7 @@ class TestToolDispatch:
     def test_dispatch_document_search(self) -> None:
         state = _base_state(route="document_search", query="revenue FY2025")
 
-        with (
-            patch("app.graph.nodes.document_search") as mock_ds,
-            patch("app.graph.nodes.retrieve_relevant_chunks") as mock_ret,
-        ):
-            mock_ds.invoke.return_value = "[Annual Report] Revenue: $10M"
+        with patch("app.graph.nodes.retrieve_relevant_chunks") as mock_ret:
             mock_ret.return_value = [
                 {
                     "id": "chunk-1",
@@ -194,6 +191,26 @@ class TestToolDispatch:
         assert len(result["tool_results"]) == 1
         assert len(result["retrieved_documents"]) == 1
         assert result["retrieved_documents"][0]["source"] == "annual_report.pdf"
+
+    def test_failed_retrieval_is_reported_not_answered(self) -> None:
+        state = _base_state(route="document_search", query="revenue FY2025")
+        with patch("app.graph.nodes.retrieve_relevant_chunks") as mock_ret:
+            mock_ret.side_effect = RetrievalError("document retrieval failed")
+            dispatched = tool_dispatch(state)
+        assert dispatched["tool_results"][0]["status"] == "error"
+
+        with patch("app.graph.nodes._llm") as mock_llm:
+            result = answer_generator({**state, **dispatched})
+        mock_llm.assert_not_called()
+        assert result["insufficient_evidence"] is True
+        assert "could not search" in result["answer"]
+
+    def test_calculator_refuses_unsafe_expression(self) -> None:
+        state = _base_state(route="calculator", query="run this")
+        with patch("app.graph.nodes._extract_expression", return_value="__import__('os')"):
+            result = tool_dispatch(state)
+        assert result["tool_results"][0]["status"] == "error"
+        assert "refused" in result["tool_results"][0]["output"]
 
 
 # ---------------------------------------------------------------------------

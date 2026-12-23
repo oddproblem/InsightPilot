@@ -39,6 +39,8 @@ class AppConfig(BaseSettings):
 
     # ─── App ──────────────────────────────────────────────────────────────────
     app_env: str = "development"  # APP_ENV: development | production
+    # Opt-in only: exposes an unauthenticated route that mints a key for the local web UI
+    enable_dev_key: bool = False  # ENABLE_DEV_KEY
     log_level: str = "INFO"  # LOG_LEVEL
     log_format: str = "json"  # LOG_FORMAT: json | text
 

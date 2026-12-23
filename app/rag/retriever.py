@@ -9,6 +9,10 @@ from app.rag.embeddings import embeddings_service
 logger = logging.getLogger(__name__)
 
 
+class RetrievalError(RuntimeError):
+    """The document store or embedding service could not be queried."""
+
+
 def retrieve_relevant_chunks(
     query: str,
     tenant_id: str = "default",
@@ -77,4 +81,4 @@ def retrieve_relevant_chunks(
 
     except Exception as e:
         logger.warning("retrieval_failed", extra={"query": query, "error": str(e)})
-        return []
+        raise RetrievalError("document retrieval failed") from e

@@ -5,7 +5,7 @@ from typing import Any
 
 def validate_tool_call(tool_name: str, args: dict[str, Any]) -> tuple[bool, str]:
     """Validate tool input arguments before invoking tool execution."""
-    if tool_name == "calculator":
+    if tool_name == "calculate":
         expression = str(args.get("expression", ""))
         # Only allow safe mathematical characters
         allowed_chars = set("0123456789+-*/().,% eE")
